@@ -141,6 +141,11 @@ python3 scripts/put_card.py "ФО-04|Вид" --shows "…" --to "…" --old "…
 # the mockup's tiles/layouts, or a card that tiles stand on.
 python3 scripts/build_perechen_plitok.py  # -> docs/perechen-plitok/Перечень плиток.xlsx
 
+# Rebuild the acceptance checklist for staff (one sheet per module + «Сводка» counting Да/Нет by formulas)
+# from its one source docs/priemka/priemka.json. Fails and writes nothing on an empty item or an internal code
+# (P15-R3, ПРМ-, ADR-…) in printed text. Decisions behind it: notes/2026-12-07-spisok-priemki.md.
+python3 scripts/build_priemka.py          # -> docs/priemka/Приёмка.xlsx
+
 # Validate dev task files against docs/tasks/FORMAT.md before handing them over.
 python3 scripts/check_tasks.py                       # all files that carry a JSON island
 python3 scripts/check_tasks.py docs/tasks/<file>.html
