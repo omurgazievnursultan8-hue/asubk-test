@@ -567,7 +567,7 @@ const REGISTRY = [
    /* Разреза «Статус заёмщика» (`d-bstatus`) нет: значение у него было бы одно, «Активный», и модуль-владелец другого не знает. */
   {kind:'разрез', id:'d-sstate', col:'d_sstate', vtype:'code', obj:'obj-borrower', name:'Состояние субъекта', src:'история', key:'sstate',
    since:'2020-01-01', owner:'Субъекты',
-   note:'действует · смерть · ликвидирован · долг переведён; реорганизация — «действует»'},
+   note:'действует · смерть · ликвидирован; реорганизация — «действует»'},
   /* Член группы совместного риска. */
   {kind:'разрез', id:'d-ggroup', col:'group', vtype:'id', obj:'obj-gmember', name:'Группа совместного риска', src:'поле', key:'group',
    since:'2020-01-01', owner:'Субъекты', note:'ключ строки group_id (схема §3.1)'},
@@ -2709,7 +2709,7 @@ const RELEASE = {id:'макет · миграция № 1', tables:{
      cls:['d_risk'].concat(Array.from({length: 10}, (_, i) => 'd_cls' + (i + 1))),
      code:['d_status','d_cov_state'], num:['d_cov_req','i_rate_w'], date:['d_cdate','d_maturity'],
      /* Признаки состояния `d_f_*` — колонки без записи: метода API признаков на дату у «Кредитов» пока нет (схема §1.2, ⚑). */
-     bool:['d_f_restr','d_f_coll','d_f_bankr','d_f_hold','d_f_court','d_f_dispute','d_f_transfer',
+     bool:['d_f_restr','d_f_coll','d_f_bankr','d_f_hold','d_f_court','d_f_dispute',
            'd_rf_evade','d_rf_pledge','d_rf_contact','d_rf_nocoll','d_rf_pledger','d_rf_nomon','d_rf_misuse','d_rf_other'],
      /* Неосвоенный остаток, спорная пеня и средневзвешенная ставка — тоже колонки без записи: у ядра этих величин пока нет (схема §1.3–§1.4, ⚑). */
      money_cur:['i_total','i_over','i_curr','i_coll','i_fee','i_od','i_int_acc','i_int','i_pen_acc','i_pen',
@@ -2803,7 +2803,7 @@ const RELEASE_CHECKS = {
                      d_cov_state:['обеспечен','ниже порога','доля ликвида ниже 80 %','без обеспечения']},
   'obj-gmember':    {d_group_state:['действует','распущена']},
   'obj-borrower':   {d_ptype:['юридическое лицо','индивидуальный предприниматель','физическое лицо'],
-                     d_sstate:['действует','смерть','ликвидирован','долг переведён'],
+                     d_sstate:['действует','смерть','ликвидирован'],
                      d_pstate:['действующий','весь портфель погашен','без договоров'],
                      d_pcur:['KGS','USD','EUR','разновалютный']},
   'obj-collateral': {d_zstate:['свободен','резервируется','в залоге','реализуется','выбыл','освобождён'],

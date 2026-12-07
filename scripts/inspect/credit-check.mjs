@@ -2888,7 +2888,7 @@ const pd = CR.pd;
   const MODALS = ['openTrancheModal','openDisbModal','openCondModal','openPaymentModal',   // openSchedModal снят (КВ-93, #138)
     'openKmModal','openWaiverModal','openWriteOffModal','openRepayModal','openPledgePicker',
     'openContractAmountModal','openHoldModal','openRegisterModal','openActivateModal','openCloseDisbModal',
-    'openCloseTrancheModal','openTransferModal','openNoteModal','openTargetUseModal','openTerminateModal',
+    'openCloseTrancheModal','openNoteModal','openTargetUseModal','openTerminateModal',
     'openPlanModal'];
   const missing = MODALS.filter(f => typeof CR2[f] !== 'function');
   const errs = [];

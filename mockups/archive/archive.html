@@ -621,7 +621,7 @@ function seed() {
   at('2026-09-15'); must(writeOff(DEMO.nurbek, { reason: 'утрачена', basis: 'Акт об утрате № 11 от 15.09.2026' }, A), 'списание nurbek');
   /* 21.09 — новое дело: сдал куратор, ему уведомление «папка принята» */
   at('2026-09-21'); acc('mamyt', { kind: 'kzd', borrower: 'b5', shelf: 'go1-3', from: 'asanov', by: B, content: 'кредитный договор, договор залога, график погашения' });
-  at('2026-09-25'); must(rebind(DEMO.nur, { borrower: 'b7', basis: 'Договор о переводе долга № 12 от 01.07.2026' }, A), 'привязка nur');
+  at('2026-09-25'); must(rebind(DEMO.nur, { borrower: 'b7', basis: 'Служебная записка № 12 от 01.07.2026: ошибочная привязка при приёме' }, A), 'привязка nur');
   at('2026-10-01');
   must(issue(DEMO.bakai, { to: 'orozov', why: 'выездной мониторинг залога в регионах', due: '2026-11-20' }, A), 'выдача bakai');
   must(writeOff(DEMO.hasan, { reason: 'утрачена', basis: 'Акт об утрате № 14 от 01.10.2026' }, A), 'списание hasan');
@@ -2348,7 +2348,7 @@ function uiRebind(fid, pre) {
     now: `Сейчас: ${f.borrower ? esc(borrower(f.borrower).name) : `не привязана — ${esc(f.unlinked.name)}, ИНН ${f.unlinked.inn}`}`,
     fields: [{ id: 'borrower', label: 'Заёмщик', type: 'pick', src: 'borrower', req: true, wide: true, value: pre || '', suggest: () => same.map(b => [b.id, 'тот же ИНН']) },
       { id: 'pv', type: 'info', html: v => v.borrower && borrower(v.borrower) ? `Название станет: <b>${esc(newTitle(v.borrower))}</b>` : '' },
-      { id: 'basis', label: 'Основание', req: true, wide: true, value: byInn ? 'заёмщик заведён в системе — совпал ИНН' : '', ph: 'реорганизация, перевод долга, ошибка при приёме' }],
+      { id: 'basis', label: 'Основание', req: true, wide: true, value: byInn ? 'заёмщик заведён в системе — совпал ИНН' : '', ph: 'реорганизация, ошибка при приёме' }],
     check: v => { if (!v.borrower) return null; if (f.borrower === v.borrower) return no('папка уже привязана к этому заёмщику', 'borrower');
       const dup = rebindDup(f, v.borrower); return dup ? no(`у заёмщика уже есть том ${f.vol || 1} — ${noStr(dup.no)}`, 'borrower') : null; },
     will: v => v.borrower && borrower(v.borrower) && newTitle(v.borrower) !== titleOf(f) ? 'Название изменится — ярлык надо будет перепечатать' : '',

@@ -463,7 +463,6 @@ const EVENT_KINDS = [
   { k:'реорганизация',      successor:true  },
   { k:'ликвидация',         successor:false },
   { k:'смерть',             successor:false },
-  { k:'перевод долга',      successor:true  },
   { k:'утрата статуса ИП',  successor:false },
   { k:'роспуск группы',     successor:false },
 ];
@@ -671,7 +670,7 @@ function subjectEvents(ref){
    не должно жить в системе дважды. «Утрата статуса ИП» стоп-фактором не является —
    она меняет правоспособность, а не запрещает работу. */
 const STOP_KINDS = { 'ликвидация':'Лицо ликвидировано', 'смерть':'Лицо умерло',
-  'перевод долга':'Долг переведён правопреемнику', 'роспуск группы':'Группа распущена' };
+  'роспуск группы':'Группа распущена' };
 function stopFactors(ref){
   return subjectEvents(ref).filter(e => STOP_KINDS[e.kind])
     .map(e => ({ text:STOP_KINDS[e.kind], date:e.date, doc:e.doc, kind:e.kind, successorKey:e.successorKey }));
