@@ -136,7 +136,7 @@ python3 scripts/put_card.py "ФО-04|Вид" --shows "…" --to "…" --old "…
 # Reconciles with the mockup via node (scripts/perechen_plitok_maket.mjs): tiles, names, report/queue, second number,
 # traffic-light thresholds, shift base, default view kinds, params, role layouts; reads the report cards in perechen.json
 # (read-only): a tile's column and slice must be in the ФО card or in its request. Also checks the totals in `expect`
-# (73 tiles, 81 rows, 12 reports), a non-empty phrase, a threshold in the phrase equal to the tile's. Tiles with catalogOnly
+# (70 tiles, 78 rows, 11 reports), a non-empty phrase, a threshold in the phrase equal to the tile's. Tiles with catalogOnly
 # (ПЛ-86…91) are reconciled but not printed. Fails and writes nothing on a mismatch. Rerun after editing plitki.json,
 # the mockup's tiles/layouts, or a card that tiles stand on.
 python3 scripts/build_perechen_plitok.py  # -> docs/perechen-plitok/Перечень плиток.xlsx
