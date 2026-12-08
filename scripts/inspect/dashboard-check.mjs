@@ -6304,7 +6304,8 @@ const putFiled = () => { if (DB.tileById('p-u6-filed')) return;
   // переход с плитки на каждой из 81 строк: ссылочная — в очередь перечня, обзорная — в свой отчёт (ФО или ОП перечня); номер и экран строки — как в plitki.json
   const LIST = JSON.parse(readFileSync(resolve(__dir, '../../docs/perechen-plitok/plitki.json'), 'utf8')), byMaket = Object.fromEntries(LIST.tiles.map(t => [t.maket, t])), repOf = Object.fromEntries(LIST.reports.map(r => [r.id, r.maket]));
   const NAME = Object.fromEntries(DB.ROLES.map(r => [r.id, r.name])), badGo = []; let nGo = 0, nQ = 0, nR = 0;
-  for (const x of rows) { asUser(RU[x.r]); DB.setTab('role', x.r); DB.state.open = {}; nGo++; const t = T(x.id), p = byMaket[x.id], w = p && p.where.find(y => y.role === NAME[x.r] && y.section === x.s);
+  const OFF = new Set(Object.values((LIST.retired || {}).inMaket || {})); let nOff = 0;
+  for (const x of rows) { if (OFF.has(x.id)) { nOff++; continue; } asUser(RU[x.r]); DB.setTab('role', x.r); DB.state.open = {}; nGo++; const t = T(x.id), p = byMaket[x.id], w = p && p.where.find(y => y.role === NAME[x.r] && y.section === x.s);
     if (!p || !w || p.name !== x.name) { badGo.push(x.id + ': нет в перечне'); continue; }
     const c = DB.primary(x.id);
     if (t.kind === 'link') { nQ++; if (c.act !== 'queue' || DB.queueOf(t).name !== p.source.queue) badGo.push(x.id + ': очередь'); }
@@ -6312,8 +6313,8 @@ const putFiled = () => { if (DB.tileById('p-u6-filed')) return;
       if (!['view', 'list'].includes(c.act) || !want.includes(t.report) || !v || v.noaccess || v.refused || !v.report || v.report.title !== R.title || (p.source.fo && R.fo !== p.source.fo)) badGo.push(x.id + ': отчёт ' + t.report); }
     DB.state.open = {}; }
   asUser('u1'); DB.setTab('role', 'lead');
-  ok(750, nGo === 81 && badGo.length === 0 && LIST.tiles.filter(t => t.where.length).length === 73 && LIST.tiles.flatMap(t => t.where).length === 81 && LIST.reports.length === 12,
-    `переход с плитки: ${nGo} строк — ${nQ} в свою очередь, ${nR} в свой отчёт; не сходится ${badGo.length}${badGo.length ? ': ' + badGo.slice(0, 5).join('; ') : ''}`);
+  ok(750, nGo + nOff === 81 && nOff === 3 && badGo.length === 0 && LIST.tiles.filter(t => t.where.length).length === 70 && LIST.tiles.flatMap(t => t.where).length === 78 && LIST.reports.length === 11,
+    `переход с плитки: ${nGo} строк (ещё ${nOff} сняты с перечня 08.12, в макете остаются) — ${nQ} в свою очередь, ${nR} в свой отчёт; не сходится ${badGo.length}${badGo.length ? ': ' + badGo.slice(0, 5).join('; ') : ''}`);
 
   // ППЛ: остаток без комиссий, Движение «Заёмщиков» на текущем месяце, портфель под риском — основной долг кредитов с просрочкой, слой, разрез
   const mvB = DB.view('lead-bal', 'move', {}, [], 'u1', 'lead', {}).move, bBal = DB.base('lead-bal', 'u1', 'lead');
