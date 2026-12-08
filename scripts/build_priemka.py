@@ -11,7 +11,9 @@ docs/perechen-otchetov/perechen.json и docs/perechen-plitok/plitki.json (тол
 - лист «Сводка»: как отмечать и таблица по листам — пунктов, «Да», «Нет», не отмечено (формулами
   по колонке «Да / Нет» каждого листа), «Проверил», «Дата»; название листа — ссылка на него;
 - лист модуля (у листа есть "groups"): колонки №, Что сделать, Что должно получиться, Да/Нет (выпадающий
-  список), Замечание; над таблицей — «Проверил» (C3) и «Дата проверки» (C4), их же показывает сводка;
+  список), Замечание; над таблицей — «Проверил» (C3) и «Дата проверки» (C4), их же показывает сводка,
+  и блок «Кто нужен» из "who": сколько учётных записей, по строке на роль — что она делает на листе,
+  пояснения "note" и правило «пункт без названной роли выполняет первая роль списка»;
   строки групп («Запреты») над своими пунктами; номера сквозные по листу;
 - лист перечня (у листа есть "list" и "how" — инструкция над таблицей, одна на все строки):
   "list": "отчёты" — «Отчёты перечня»: строка на каждый отчёт перечня отчётов и на каждый его вид (бланки
@@ -30,7 +32,9 @@ docs/perechen-otchetov/perechen.json и docs/perechen-plitok/plitki.json (тол
 
 Проверки (не сошлось — ничего не пишется):
 - у листа есть имя (до 31 знака, без []:*?/\\), имена не повторяются;
-- лист модуля: у каждого пункта заполнены "do" и "expect"; хотя бы один пункт;
+- лист модуля: у каждого пункта заполнены "do" и "expect"; хотя бы один пункт; есть "who" — хотя бы одна
+  роль, у каждой непустые "role" и "does", роли не повторяются, "n" (учётных записей роли, по умолчанию 1)
+  и "accounts" (всего, если не равно сумме "n") — целые от 1, "note" — список непустых строк;
 - лист перечня: вид перечня известен, инструкция "how" — непустой список строк, "groups" нет;
   источник читается (файл есть, JSON разобран, нужные поля на месте); строк хотя бы одна;
   у отчёта перечня есть группа из "groups", вид идёт после своего отчёта; у плитки — роль из "roles";
@@ -74,7 +78,7 @@ LIST_COLS = {
     'отчёты': [('№', 9), ('Отчёт', 72), (YES_NO, 10), ('Замечание', 50)],
     'плитки': [('№', 8), ('Роль · секция', 44), ('Плитка', 44), (YES_NO, 10), ('Замечание', 40)],
 }
-FIRST_ROW = 6  # строка заголовка таблицы на листе модуля
+FIRST_ROW = 6  # первая строка под шапкой: блок «Кто нужен» листа модуля, инструкция листа перечня
 
 
 class SourceError(Exception):
@@ -104,6 +108,7 @@ def check(data):
                 if m:
                     errors.append(f'{name}: внутренний код «{m.group(0)}» в тексте: {t}')
             continue
+        errors += [f'{name}: {e}' for e in check_who(s.get('who'))]
         n = 0
         for g in s.get('groups', []):
             texts = [g.get('title') or '']
@@ -121,6 +126,65 @@ def check(data):
     if not data.get('sheets'):
         errors.append('нет листов')
     return errors
+
+
+def is_count(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 1
+
+
+def check_who(who):
+    """Ошибки блока «Кто нужен» листа модуля."""
+    if not isinstance(who, dict) or not isinstance(who.get('roles'), list) or not who['roles']:
+        return ['нет "who" с ролями — над таблицей не сказано, какие учётные записи нужны']
+    errors, seen, texts = [], set(), []
+    for r in who['roles']:
+        role, does = (r.get('role'), r.get('does')) if isinstance(r, dict) else (None, None)
+        if not (isinstance(role, str) and role.strip() and isinstance(does, str) and does.strip()):
+            errors.append(f'роль без "role" или "does": {r!r}')
+            continue
+        if role in seen:
+            errors.append(f'роль повторяется: {role}')
+        seen.add(role)
+        if 'n' in r and not is_count(r['n']):
+            errors.append(f'{role}: "n" — целое от 1')
+        texts += [role, does]
+    if 'accounts' in who and not is_count(who['accounts']):
+        errors.append('"accounts" — целое от 1')
+    note = who.get('note', [])
+    if not isinstance(note, list) or not all(isinstance(t, str) and t.strip() for t in note):
+        errors.append('"note" — список непустых строк')
+    else:
+        texts += note
+    for t in texts:
+        m = INTERNAL.search(t)
+        if m:
+            errors.append(f'внутренний код «{m.group(0)}» в «Кто нужен»: {t}')
+    return errors
+
+
+def accounts_phrase(n):
+    """2 → «2 учётные записи»."""
+    if n % 10 == 1 and n % 100 != 11:
+        word = 'учётная запись'
+    elif n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        word = 'учётные записи'
+    else:
+        word = 'учётных записей'
+    return f'{n} {word}'
+
+
+def who_lines(who):
+    """Строки блока «Кто нужен»: [(текст, жирный ли)]."""
+    total = who.get('accounts') or sum(r.get('n', 1) for r in who['roles'])
+    lines = [(f'Кто нужен — {accounts_phrase(total)}', True)]
+    for r in who['roles']:
+        n = r.get('n', 1)
+        many = f' ({accounts_phrase(n)})' if n > 1 else ''
+        lines.append((f'• {r["role"]}{many} — {r["does"]}', False))
+    lines += [(t, False) for t in who.get('note', [])]
+    lines.append((f'Где роль в пункте не названа, пункт выполняет первая роль списка — {who["roles"][0]["role"]}.',
+                  False))
+    return lines
 
 
 def read_json(path):
@@ -257,8 +321,12 @@ def group_row(ws, row, title, ncols):
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=ncols)
 
 
-def finish(ws, title, cols, head, last):
-    """Выпадающий «Да / Нет» с заливкой, закрепление шапки, печать; возвращает диапазон отметок."""
+def finish(ws, title, cols, head, last, freeze=True):
+    """Выпадающий «Да / Нет» с заливкой, закрепление шапки, печать; возвращает диапазон отметок.
+
+    Лист модуля не закрепляется (freeze=False): над его таблицей блок «Кто нужен» до полутора десятков строк,
+    закреплённый вместе с ним, он занял бы пол-экрана. Шапка таблицы повторяется при печати всегда.
+    """
     col = get_column_letter([t for t, _ in cols].index(YES_NO) + 1)
     rng = f'{col}{head + 1}:{col}{last}'
     dv = DataValidation(type='list', formula1='"Да,Нет"', allow_blank=True,
@@ -268,7 +336,8 @@ def finish(ws, title, cols, head, last):
     ws.conditional_formatting.add(rng, CellIsRule(operator='equal', formula=['"Да"'], fill=YES_FILL))
     ws.conditional_formatting.add(rng, CellIsRule(operator='equal', formula=['"Нет"'], fill=NO_FILL))
 
-    ws.freeze_panes = ws.cell(head + 1, 1)
+    if freeze:
+        ws.freeze_panes = ws.cell(head + 1, 1)
     ws.print_title_rows = f'{head}:{head}'
     ws.page_setup.orientation = 'landscape'
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
@@ -282,10 +351,20 @@ def finish(ws, title, cols, head, last):
 def module_sheet(wb, s):
     ws = wb.create_sheet(s['sheet'])
     sheet_head(ws, s['sheet'], MODULE_COLS)
-    table_header(ws, FIRST_ROW, MODULE_COLS)
     ncols = len(MODULE_COLS)
+    width = sum(w for _, w in MODULE_COLS)
+    row = FIRST_ROW
+    for text, bold in who_lines(s['who']):
+        cell = ws.cell(row, 1, text)
+        cell.alignment = Alignment(wrap_text=True, vertical='top')
+        cell.font = Font(bold=bold, color=INK)
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=ncols)
+        ws.row_dimensions[row].height = 15 * max(1, math.ceil(len(text) * 1.1 / width))
+        row += 1
+    head = row + 1
+    table_header(ws, head, MODULE_COLS)
 
-    row, n = FIRST_ROW + 1, 0
+    row, n = head + 1, 0
     for g in s['groups']:
         if g.get('title'):
             title = g['title']
@@ -301,7 +380,7 @@ def module_sheet(wb, s):
                 cell.border = BOX
                 cell.alignment = CENTER if c in (1, 4) else WRAP
             row += 1
-    return n, finish(ws, s['sheet'], MODULE_COLS, FIRST_ROW, row - 1)
+    return n, finish(ws, s['sheet'], MODULE_COLS, head, row - 1, freeze=False)
 
 
 def list_sheet(wb, s, groups):
