@@ -1,0 +1,33 @@
+// №3: снять/вернуть «Требуется залоговое обеспечение», вид «Недвижимое имущество». node ... <id>
+import { open, BASE, cells, notes } from './priemka-kp-lib.mjs';
+const [id] = process.argv.slice(2);
+const { ctx, page, shot } = await open('pr-kp-admin');
+page.setDefaultTimeout(8000);
+await page.goto(BASE + 'loan-programs/' + id, { waitUntil: 'networkidle' }); await page.waitForTimeout(3500);
+await page.getByRole('button', { name: 'Изменить', exact: true }).click().catch(() => {}); await page.waitForTimeout(2500);
+const txt = async () => (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
+const cut = s => { const i = s.indexOf('9. Предпросмотр'); return s.slice(i + 15, i + 900); };
+await page.locator('vaadin-tab').nth(7).click({ force: true }); await page.waitForTimeout(1500);
+await page.locator('#needCollateralField2 input').first().uncheck({ force: true }); await page.waitForTimeout(1500);
+console.log('T8 OFF checked=', await page.evaluate(() => document.getElementById('needCollateralField2').checked), '|', cut(await txt()));
+await shot('3-07-t8-off');
+await page.locator('vaadin-tab').nth(6).click({ force: true }); await page.waitForTimeout(1500);
+console.log('T7 OFF |', cut(await txt())); await shot('3-07-t7-off');
+await page.locator('vaadin-tab').nth(7).click({ force: true }); await page.waitForTimeout(1200);
+await page.locator('#needCollateralField2 input').first().check({ force: true }); await page.waitForTimeout(1500);
+console.log('T8 ON |', cut(await txt()));
+await page.getByRole('button', { name: 'Добавить' }).first().click(); await page.waitForTimeout(2500);
+const c = await cells(page); console.log('KINDS', JSON.stringify(c.slice(0, 40))); await shot('3-07-kinds');
+const name = /^\s*Земельный участок\s*$/;
+let bb = null;
+const loc = page.locator('vaadin-grid-cell-content').filter({ hasText: name });
+console.log('count', await loc.count()); if (await loc.count()) bb = await loc.last().boundingBox();
+console.log('Недвижимость-вид (Земельный участок) found:', !!bb);
+if (bb) { await page.mouse.click(494, bb.y + bb.height / 2); await page.waitForTimeout(500); await page.locator('vaadin-button').filter({ hasText: /^\s*Выбрать\s*$/ }).last().click(); await page.waitForTimeout(1500); }
+else await page.locator('vaadin-button').filter({ hasText: /^\s*Отмена\s*$/ }).last().click();
+await shot('3-07-t8-kind');
+await page.locator('vaadin-tab').nth(6).click({ force: true }); await page.waitForTimeout(1500);
+console.log('T7 ON |', cut(await txt())); await shot('3-07-t7-on');
+await page.locator('vaadin-button').filter({ hasText: /^\s*Сохранить\s*$/ }).last().click(); await page.waitForTimeout(3000);
+console.log('SAVE', JSON.stringify(await notes(page)));
+await ctx.close();

@@ -1,0 +1,27 @@
+// attach main PDF to own gov decision. node ... "<name>"
+import { open, BASE, cells, notes } from './priemka-kp-lib.mjs';
+import fs from 'fs';
+const name = process.argv[2];
+const { ctx, page, shot } = await open('pr-kp-admin');
+fs.mkdirSync('.auth/priemka-kp/files',{recursive:true});
+const F='.auth/priemka-kp/files/Postanovlenie-KP.pdf';
+await page.setContent('<html><body style="font-family:sans-serif;font-size:20px"><p>Приёмка КП: тестовый документ постановления</p></body></html>'); await page.pdf({path:F, format:'A4'});
+await page.goto(BASE+'gov-decisions?pagination_firstResult=0&pagination_maxResults=100',{waitUntil:'networkidle'}); await page.waitForTimeout(3000);
+await page.locator('vaadin-grid-cell-content').filter({hasText:name}).first().click(); await page.waitForTimeout(800);
+await page.getByRole('button',{name:'Изменить',exact:true}).first().click(); await page.waitForTimeout(3500);
+console.log('URL', page.url());
+await page.locator('vaadin-tab').filter({hasText:'Документы'}).click(); await page.waitForTimeout(2000);
+await page.locator('vaadin-button').filter({hasText:'Загрузить PDF'}).first().click(); await page.waitForTimeout(1500);
+await page.locator('input[type=file]').first().setInputFiles(F); await page.waitForTimeout(2500);
+const combo = page.locator('vaadin-combo-box').filter({has:page.locator('label:text-is("Тип документа")')}).first();
+await combo.click(); await page.waitForTimeout(800);
+console.log('TYPES', JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('vaadin-combo-box-item')].map(e=>e.innerText.trim())))); await page.locator('vaadin-combo-box-item').first().click(); await page.waitForTimeout(500);
+await shot('gr-doc-dialog');
+await page.locator('vaadin-button').filter({hasText:/^\s*OK\s*$/}).last().click(); await page.waitForTimeout(3000);
+await page.locator('vaadin-grid-cell-content').filter({hasText:'Postanovlenie-KP.pdf'}).first().click(); await page.waitForTimeout(1000);
+await page.locator('vaadin-button').filter({hasText:'Сделать основным'}).first().click(); await page.waitForTimeout(2500);
+console.log('cells', JSON.stringify((await cells(page)).slice(-12)), JSON.stringify(await notes(page)));
+await shot('gr-doc-main');
+await page.locator('vaadin-button').filter({hasText:/^\s*OK\s*$/}).last().click(); await page.waitForTimeout(3000);
+console.log('saved', page.url(), JSON.stringify(await notes(page)));
+await ctx.close();
