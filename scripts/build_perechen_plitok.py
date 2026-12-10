@@ -37,7 +37,9 @@
   светофор — те же цвета, знаки и границы, зелёный и число, на котором горит; та же база
   сдвига; те же виды по умолчанию (по роду вида: Движение, Разрез, Ряд, Карта, Таблица); те же
   значения параметров; те же отчёты под плитками; раскладки ролей — те же роли, те же плитки в тех же
-  секциях и в том же порядке.
+  секциях и в том же порядке. Снятая плитка или её отчёт может остаться в макете — тогда номер и id макета
+  записаны в «retired.inMaket»: такие плитки, отчёт и их места в раскладке сверка пропускает (место в
+  раскладке считается без них); ушло из макета — запись в inMaket лишняя и тоже ошибка.
   Не сверяются (тексты перечня): модуль, охват роли, слова фразы, главного и второго числа, разрез и
   колонки внутри вида, отбор плитки на ФО (свободный текст).
 """
@@ -317,7 +319,15 @@ def check_maket(data, fo, errors):
     mt = {t['id']: t for t in mk['tiles']}
     rep = {r['id']: r['maket'] for r in data['reports']}
     ours = {t['maket']: t for t in data['tiles']}
-    for m in sorted(set(mt) - set(ours)):
+    # снятые номера, которые ещё стоят в макете: в перечне их нет, сверка их пропускает
+    kept = data['retired'].get('inMaket') or {}
+    gone = set(kept.values())
+    for k, m in kept.items():
+        if k not in data['retired']['tiles'] + data['retired']['reports'] or m in ours or m in rep.values():
+            errors.append(f'«retired.inMaket»: {k} ({m}) — номер должен быть снят, а плитка или отчёт не в перечне')
+        elif m not in mt and m not in {r['id'] for r in mk['reports']}:
+            errors.append(f'«retired.inMaket»: {k} ({m}) в макете уже нет — запись лишняя')
+    for m in sorted(set(mt) - set(ours) - gone):
         errors.append(f'плитки каталога макета «{mt[m]["title"]}» ({m}) нет в перечне')
     for m in sorted(set(ours) - set(mt)):
         errors.append(f'{ours[m]["id"]}: в каталоге макета нет плитки {m}')
@@ -356,7 +366,7 @@ def check_maket(data, fo, errors):
             errors.append(f'{r["id"]}: название «{r["name"]}», в макете «{mr[r["maket"]]}»')
         elif r['cols'] != mc[r['maket']]:
             errors.append(f'{r["id"]}: показатели {r["cols"]}, в макете {mc[r["maket"]]}')
-    for m in sorted(set(mr) - set(rep.values()) - set(fo_of)):
+    for m in sorted(set(mr) - set(rep.values()) - set(fo_of) - gone):
         errors.append(f'отчёта макета «{mr[m]}» ({m}) нет в перечне')
     roles = [r['name'] for r in data['roles']]
     if roles != [lay['role'] for lay in mk['layouts']]:
@@ -366,7 +376,8 @@ def check_maket(data, fo, errors):
         for w in t['where']:
             placed.setdefault(w['role'], []).append((w['n'], w['section'], t['maket']))
     for lay in mk['layouts']:
-        want = [(i, x['section'], x['tile']) for i, x in enumerate(lay['items'], 1)]
+        want = [(i, x['section'], x['tile'])
+                for i, x in enumerate((x for x in lay['items'] if x['tile'] not in gone), 1)]
         have = sorted(placed.pop(lay['role'], []))
         if have != want:
             diff = next((f'место {a[0]}: в перечне {a[1:]}, в макете {b[1:]}'

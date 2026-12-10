@@ -883,7 +883,7 @@
    Р-11 Все производные (§4) считаются в рантайме, не хранятся.
    Р-12 Сумма договора owned, зажата гейтом contractAmount ≤ approvedAmount (Г-1).
    Р-13 Срок — один источник (условия транша); на кредите — производный агрегат (max).
-   Р-14 Перевод долга (смена заёмщика) — owned кредитом, только зарегистрированным соглашением.
+   Р-14 снят 07.12.2026: перевод долга исключён из системы (решение владельца 18.11.2026).
    Р-15 Целевое использование — owned; факт нецелевого — реквизиты решения Комитета.
    Р-16 Взыскание, банкротство, реструктуризация — зеркала; из кредита не заводятся.
    Р-17 Приостановление начисления — управляющее действие кредита/транша.
@@ -1021,8 +1021,8 @@
         единственное исключение — waiver залоговой комиссии; ДВЕ подпроверки — индекс и
         доля ликвида, — и отказ называет ту, что сработала: Р-26) · Г-7 (обязательный комплект
         документов берётся с кредитной программы, пустое досье больше не проходит) ·
-        Г-14 (четыре статьи; расходы взыскания исключены) · Г-16 (перевод долга требует
-        нового заёмщика и отметки о регистрации соглашения).
+        Г-14 (четыре статьи; расходы взыскания исключены) · Г-16 снят 07.12.2026
+        (перевод долга исключён из системы).
 
   ДЕМО-ОГРАНИЧЕНИЯ
    • «Сегодня» демо зафиксировано (TODAY = 23.07.2026) — просрочка/дедлайны считаются от него.
@@ -1095,7 +1095,7 @@
       с оговоркой: последствия банкротства принадлежат взысканию (КР-33).
 
   SMOKE (node)
- SMOKE (node) 2026-11-05 · 193/198 PASS
+ SMOKE (node) 2026-12-07 · 193/198 PASS
    #0a ✓
    #0b ✓
    #19 ✓
@@ -2891,7 +2891,6 @@ function mkCredit(over){                             // CREDIT (§3) — обя�
     tranches:[],
     docs:[],
     targetUse:{ docs:[], checks:[], measures:[], committeeDecision:null },
-    debtTransfer:null,
     accrualHold:[],
     /* fees — ЧЕТВЁРТАЯ статья долга: сборы и комиссии (ADR-0010/ADR-0004). Начисляются
        событием (выдача, обслуживание), а не графиком, — плата за неосвоенный остаток к ним
@@ -4279,19 +4278,6 @@ function seedDb(){
   const kWaiver = credits.find(c => /Первомай-Фарм/.test(c.borrower.name));
   if (kWaiver) kWaiver.pledgeWaiver = { reason:'Протокол комиссии по залогу № 14 от 10.07.2026: '
     + 'обеспечение принято с отступлением от порога на срок до переоценки предмета', when:'10.07.2026' };
-
-  /* КР-22 · перевод долга (Р-14) — owned действие кредита, не встречавшееся в демо. */
-  const kTransfer = credits.find(c => /Ноокат-Табак/.test(c.borrower.name));
-  if (kTransfer){
-    const from = Object.assign({}, kTransfer.borrower);
-    kTransfer.debtTransfer = { date:'15.06.2026', from,
-      newBorrower:{ inn:'40218200700321', name:'ОсОО «Ноокат-Агро Плюс»', type:'ЮЛ',
-                    region:from.region, district:from.district },
-      agreement:{ num:'ДС-ПД-2044', date:'15.06.2026', registered:true, scan:'ds-pd-2044.pdf' },
-      by:'Куратор' };
-    kTransfer.borrower = Object.assign({}, from, kTransfer.debtTransfer.newBorrower);
-    kTransfer.agreements.push({ num:'ДС-ПД-2044', date:'15.06.2026', source:'перевод долга', scan:'ds-pd-2044.pdf' });
-  }
 
   /* КР-3 · soft-close транша (Г-17): состояние, которого модель не умела показать —
      `t.closed` не выставлял никто. Второй транш возобновляемой линии закрыт, потому
@@ -7500,7 +7486,7 @@ function docsStatusOf(credit){
 function requiredDocsComplete(credit){ return docsStatusOf(credit).complete; }
 
 /* ============================================================
-   4. gate(credit, action, ctx) — единая точка блокировок Г-1…Г-16 (Task 3).
+   4. gate(credit, action, ctx) — единая точка блокировок Г-1…Г-17 (Task 3; Г-16 снят 07.12.2026).
    Чистая функция: только чтение credit/ctx через derive(), никаких побочных
    эффектов. Г-10 — внутри addAgreement (Task 5). Г-17 — структурный запрет
    (нет кнопок «Удалить»), в gate() не участвует.
@@ -7835,16 +7821,6 @@ function gate(credit, action, ctx = {}){
     case 'holdAccrual':
       if (!ctx.reason || !ctx.doc || !ctx.from) r.push('Приостановление — только с основанием, документом и датой начала'); // Г-15
       break;
-    case 'transferDebt':                                                                   // Г-16
-      if (!ctx.agreement || !ctx.agreement.num || !ctx.agreement.date || !ctx.agreement.registered)
-        r.push('Заёмщик не меняется без ЗАРЕГИСТРИРОВАННОГО соглашения: нужны номер, дата и отметка о регистрации');
-      if (!ctx.newBorrower || !ctx.newBorrower.inn || !ctx.newBorrower.name)
-        r.push('Нужен новый заёмщик: ИНН и наименование');
-      if (ctx.newBorrower && ctx.newBorrower.inn === credit.borrower.inn)
-        r.push('Новый заёмщик совпадает с текущим');
-      if (!['Зарегистрирован','Действует'].includes(credit.lifecycle))
-        r.push('Перевод долга возможен при ЖЦ «Зарегистрирован» или «Действует»');
-      break;
     case 'editDocs':                                                                       // досье: загрузка и смена состояния
       if (!ctx.kind || !String(ctx.kind).trim()) r.push('Вид документа обязателен');
       if (ctx.state && !DOC_STATES.includes(ctx.state)) r.push('Недопустимое состояние документа: ' + ctx.state);
@@ -7928,10 +7904,10 @@ const ROLE_ACTIONS = {
   /* ПЛАТЕЖИ У КУРАТОРА (ADR-0257, ADR-0258): трактовка — его предмет, и ручной ввод по
      списку ЦК тоже (ввод вынут из «факта денег» поимённо). Факта денег здесь нет ни у
      кого: сторно, корректировка по ЦК и заморозка живут в модуле платежей. */
-  'Куратор': new Set(['targetUse','inspection','holdAccrual','transferDebt','linkPledge','addNote','setPlan',
+  'Куратор': new Set(['targetUse','inspection','holdAccrual','linkPledge','addNote','setPlan',
                       'savePayment','payAlloc','paySurplus','payMatch','payDispute','requestRestructuring']),
   'Бухгалтер': new Set(['savePayment','addNote']),
-  'Начальник отдела': new Set(['createCredit','saveContractAmount','editContractRequisites','fixContractRequisites','register','activate','addTranche','addDisbursement','closeDisbursement','closeTranche','buildSchedule','applyDs','addAgreement','addConditionRecords','editConditions','editSubject','addSubjectRecords','editClassification','editDocs','addNote','targetUse','inspection','holdAccrual','transferDebt','linkPledge','savePayment','waiver','setKmDecision','writeOff','repay','terminate','setPlan','payAlloc','paySurplus','payMatch','payDispute','requestRestructuring']),
+  'Начальник отдела': new Set(['createCredit','saveContractAmount','editContractRequisites','fixContractRequisites','register','activate','addTranche','addDisbursement','closeDisbursement','closeTranche','buildSchedule','applyDs','addAgreement','addConditionRecords','editConditions','editSubject','addSubjectRecords','editClassification','editDocs','addNote','targetUse','inspection','holdAccrual','linkPledge','savePayment','waiver','setKmDecision','writeOff','repay','terminate','setPlan','payAlloc','paySurplus','payMatch','payDispute','requestRestructuring']),
   'Наблюдатель': new Set(),
 };
 function canRole(role, action){ return (ROLE_ACTIONS[role]||new Set()).has(action); }
@@ -8346,26 +8322,6 @@ function closeTranche(credit, ctx){
   const rec = { date: ctx.date || TODAY, reason: ctx.reason, by: currentRole };
   t.closed = rec;
   pushAudit(credit, 'closeTranche: транш №' + t.no + ' закрыт (' + ctx.reason + ')', null, rec);
-  return g;
-}
-
-/* transferDebt — Г-16: смена заёмщика зарегистрированным соглашением. Owned действие
-   кредита; прежняя кнопка была заглушкой и тост уверял, что действие «открывается в
-   модуле-владельце» — владелец и есть кредит (КР-2). Перевод не переписывает историю:
-   прежний заёмщик уходит в запись перевода, а сама запись — в append-only журнал. */
-function transferDebt(credit, ctx){
-  const g = gate(credit, 'transferDebt', ctx || {});                    // Г-16
-  if (!g.ok) return g;
-  const from = Object.assign({}, credit.borrower);
-  const rec = { date: ctx.date || TODAY, from, newBorrower: ctx.newBorrower,
-                agreement: ctx.agreement, by: currentRole };
-  credit.debtTransfer = rec;
-  credit.borrower = Object.assign({}, credit.borrower, ctx.newBorrower);
-  if (!credit.agreements.some(a => a.num === ctx.agreement.num))
-    credit.agreements.push({ num:ctx.agreement.num, date:ctx.agreement.date,
-                             source:'перевод долга', scan:ctx.agreement.scan || '' });
-  pushAudit(credit, 'transferDebt: заёмщик «' + from.name + '» → «' + ctx.newBorrower.name
-    + '» по соглашению ' + ctx.agreement.num, from, rec);
   return g;
 }
 
@@ -8847,7 +8803,7 @@ window.CR = {
   editConditions,                                                  // КВ-82: форма «Условий» в «Проекте»
   editClassification,
   programClassification, CLASSIFICATION_PARAMS, CLASSIFICATION_DICT,
-  registerCredit, activateCredit, closeDisbursement, closeTranche, transferDebt,
+  registerCredit, activateCredit, closeDisbursement, closeTranche,
   saveDoc, addNote, addTargetUse, setPlan,
   zeroOutForTest,
   nextPaymentOf, regStatusOf, scheduleRowStatus, trancheScheduleRows, projectedSchedule, ledgerKey,
@@ -10212,7 +10168,6 @@ if (typeof document !== 'undefined') {
       + (subjEditableDirect?`<td style="text-align:right">${roleIconBtn('editSubject','Убрать предмет',`CR.removeSubjectItem('${jsAttr(s.id)}')`,'✕')}</td>`:'')
       + `</tr>`);
     const km=c.kmDecision, wv=c.pledgeWaiver;       // волна 03.08.2026: waiver — owned-поле рядом с решением КМ
-    const dt=c.debtTransfer;                                    // Шаг 17: перевод долга вернулся сюда, см. ниже
     /* Шаг 11: бейдж статуса регистрации рядом с № — производный (regStatusOf), поля в
        модели нет; раньше статус читался только косвенно, по заполненности реквизитов. */
     const rst=d.regStatus;
@@ -10230,7 +10185,6 @@ if (typeof document !== 'undefined') {
       lcAct('addSubjectRecords','Изменить предмет кредита (допсоглашением)','CR.openSubjectAgrModal()','в «Проекте» предмет правится напрямую — блок «Предмет кредита»'),
       actBtn(c,'setKmDecision',{},'Указать решение КМ о пороге обеспечения','CR.openKmModal()'),
       roleBtn('waiver','Waiver залоговой комиссии','CR.openWaiverModal()'),
-      lcAct('transferDebt','Оформить перевод долга','CR.openTransferModal()','перевод долга возможен при ЖЦ «Зарегистрирован» или «Действует»'),
     ].filter(Boolean);
     /* Шаг 13: вкладка перестроена на карточки в две колонки — каждая смысловая группа
        отделена рамкой, вместо сплошной ленты заголовков и полей. Порядок обхода:
@@ -10279,8 +10233,8 @@ if (typeof document !== 'undefined') {
 
         <!-- КВ-90 (ADR-0299 §9): подвкладок «Предмет · Освобождение · Перевод» больше нет —
              блоки идут друг под другом. «Предмет кредита» — обычный блок: без позиций одной
-             строкой «Предмет не указан». Освобождение от порога и перевод долга — блоки
-             ИТОГА события: появляются, только когда событие оформлено; оформляют их кнопки
+             строкой «Предмет не указан». Освобождение от порога — блок
+             ИТОГА события: появляется, только когда событие оформлено; оформляют его кнопки
              строки «Действия по договору». -->
         <div class="pcard wide">
           <div class="section-h">Предмет кредита</div>
@@ -10295,14 +10249,6 @@ if (typeof document !== 'undefined') {
           ${km?`<div class="f4">${fld('Вид решения', esc(km.kind))}${fld('Номер', esc(km.num))}${fld('Дата', esc(km.date))}${fld('Порог по решению', km.coverPct==null?null:(esc(km.coverPct)+' %'+(+km.coverPct===0?' — полное освобождение':'')))}${fld('Скан', esc(km.scan))}</div>`:''}
           ${wv?`<div class="f2"${km?' style="margin-top:12px"':''}>${fld('Waiver комиссии по залогу',
               'выдан '+esc(wv.when)+(d.coverage.ok?' <span class="pill neutral">не требуется — порог пройден</span>':' <span class="pill info">применён</span>'))}${fld('Обоснование', esc(wv.reason), {span:true, wrap:true})}</div>`:''}
-        </div>` : ''}
-
-        ${/* Шаг 17: перевод долга живёт в «Договоре», не в «Условиях» — Р-21: он меняет
-              субъекта, а не параметр, и в записи условий не идёт. */''}
-        ${dt ? `<div class="pcard wide">
-          <div class="section-h">Перевод долга — смена заёмщика</div>
-          <div class="f4">${fld('Прежний заёмщик', esc(dt.from&&dt.from.name))}${fld('Новый заёмщик', esc(dt.newBorrower&&dt.newBorrower.name))}
-            ${fld('Соглашение', esc(dt.agreement&&dt.agreement.num)+(dt.agreement&&dt.agreement.registered?' <span class="pill low">зарегистрировано</span>':''))}${fld('Дата перевода', esc(dt.date))}</div>
         </div>` : ''}
 
         ${acts.length ? `<div class="pcard wide dg-acts">
@@ -13339,7 +13285,6 @@ if (typeof document !== 'undefined') {
         t='Реквизиты договора: № '+v(b&&b.num)+' от '+v(b&&b.date)+' → № '+v(f&&f.num)+' от '+v(f&&f.date)+(reason?' · причина: '+reason[1]:''); break;
       case 'closeDisbursement': t=cap(rest)||'Закрыт неосвоенный остаток'; break;
       case 'closeTranche': t=cap(rest)||'Транш закрыт'; break;
-      case 'transferDebt': t='Перевод долга: '+rest; break;
       case 'saveDoc':
         if(!b) t='Загружен документ «'+v(f&&f.kind)+'»'+(f&&f.file?' — файл '+f.file:'')+(f&&f.state?', состояние «'+f.state+'»':'');
         else {
@@ -13668,8 +13613,8 @@ if (typeof document !== 'undefined') {
     CR.toast(num+' применено: транш №'+r.tranche.no+' на '+money(r.tranche.amount));
     rerenderDetail(); return r; };
   /* CR.stubAction удалён: канон §0.1 запрещает заглушки, а она обслуживала три кнопки
-     owned-действий кредита — перевод долга, закрытие неосвоенного остатка, примечание —
-     и в двух случаях тост ещё и врал про «модуль-владелец» (КР-2). Все три оживлены. */
+     owned-действий кредита (закрытие неосвоенного остатка, примечание и др.);
+     тост врал про «модуль-владелец» (КР-2). Все оживлены. */
   CR.filterAudit=function(q){ q=(q||'').toLowerCase(); const host=document.getElementById('cr-audit'); if(!host) return;
     [...host.querySelectorAll('.hrow')].forEach(el=>{ el.style.display = el.textContent.toLowerCase().includes(q)?'':'none'; }); };
   CR.filterNotes=function(t){ t=(t||'').toLowerCase(); const host=document.getElementById('cr-notes'); if(!host) return;
@@ -14475,29 +14420,6 @@ if (typeof document !== 'undefined') {
     const r=CR.closeTranche(c,{ trancheNo:no, date:toDMY(document.getElementById('ctDate').value), reason:document.getElementById('ctReason').value });
     if(!r.ok){ CR.modalErr(r.reasons); return; }
     CR.closeModal(); toast(multiTr(c)?'Транш №'+no+' закрыт':'Транш закрыт','ok'); rerenderDetail(); };
-
-  /* 16) перевод долга (transferDebt, Г-16) — owned кредитом, не «в модуле-владельце» */
-  CR.openTransferModal=function(){ const c=modalGuard('transferDebt'); if(!c) return;
-    const body=`<p class="section-note">Смена заёмщика — только зарегистрированным соглашением.</p>
-      <div class="mform">
-        <div class="field"><span class="flabel">Текущий заёмщик</span><div class="control"><input value="${esc(c.borrower.name)}" readonly></div></div>
-        <div class="field req"><span class="flabel">Новый заёмщик — наименование</span><div class="control"><input id="tdName" placeholder="ОсОО «...»"></div></div>
-        <div class="field req"><span class="flabel">Новый заёмщик — ИНН</span><div class="control"><input id="tdInn" placeholder="14 знаков"></div></div>
-        <div class="field req"><span class="flabel">№ соглашения</span><div class="control"><input id="tdNum" placeholder="ДС-ПД-..."></div></div>
-        <div class="field req"><span class="flabel">Дата соглашения</span><div class="control"><input id="tdDate" type="date" value="${esc(toISO(CR.TODAY))}"></div></div>
-        <div class="field col-span"><span class="flabel">Скан</span><div class="control"><input id="tdScan" placeholder="ds-pd.pdf"></div></div>
-        <div class="field col-span"><span class="flabel"><label><input type="checkbox" id="tdReg"> Соглашение зарегистрировано</label></span>
-          <div class="control"><input value="без отметки о регистрации перевод не оформляется" readonly></div></div>
-      </div>`;
-    CR.openModal('Перевод долга — смена заёмщика', body,
-      `<button class="btn btn-secondary" onclick="CR.closeModal()">Отмена</button><button class="btn btn-primary" onclick="CR.submitTransfer()">Оформить перевод</button>`);
-  };
-  CR.submitTransfer=function(){ const c=modalGuard('transferDebt'); if(!c) return;
-    const ctx={ newBorrower:{ name:document.getElementById('tdName').value, inn:document.getElementById('tdInn').value },
-      agreement:{ num:document.getElementById('tdNum').value, date:toDMY(document.getElementById('tdDate').value),
-                  scan:document.getElementById('tdScan').value, registered:document.getElementById('tdReg').checked } };
-    const r=CR.transferDebt(c,ctx); if(!r.ok){ CR.modalErr(r.reasons); return; }
-    CR.closeModal(); toast('Перевод долга оформлен: '+ctx.newBorrower.name,'ok'); rerenderDetail(); };
 
   /* 17) документ досье (saveDoc, право editDocs) */
   CR.openDocModal=function(kind){ const c=modalGuard('editDocs'); if(!c) return;

@@ -388,7 +388,7 @@ ok('6.9 лента событий не удаляется — функции у�
 ok('6.10 событие, заведённое по присоединённому ключу, ложится на ГЛАВНЫЙ ключ (M-3, инвариант 8)',
   (() => { const f = mk();
     f.ev("doMerge('07701199970071','S-DUP',{confirm:'07701199970071'})");
-    f.ev("addEvent({key:'S-DUP',kind:'перевод долга',date:'01.06.2026',basis:'Соглашение о переводе долга',doc:'СГ-5',successorKey:'01204199910016'})");
+    f.ev("addEvent({key:'S-DUP',kind:'реорганизация',date:'01.06.2026',basis:'Присоединение',doc:'СГ-5',successorKey:'01204199910016'})");
     return f.ev("SUBJECT_EVENTS.some(e=>e.doc==='СГ-5')") &&
            f.ev("SUBJECT_EVENTS.some(e=>e.doc==='СГ-5'&&e.key==='07701199970071')") &&
            f.ev("SUBJECT_EVENTS.every(e=>e.key!=='S-DUP')"); })());

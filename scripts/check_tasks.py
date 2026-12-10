@@ -1440,8 +1440,16 @@ def check_file(path, index):
         if reg is None:
             rep.err("registry", f"section '{section}' not found in TODO.md")
         else:
+            # Снятая карточка (changelog.removed) остаётся в реестре закрытой строкой «— снята: …»
+            # (как в формате 3, §11.12) и сверкой не считается.
+            removed = {r.get("id") for r in (log.get("removed") or []) if isinstance(r, dict)}
+            rows = registry_rows(section) or {}
+            gone = {i for i, (done, _, _, wd) in rows.items() if wd and i in removed}
+            for i in gone:
+                if not rows[i][0]:
+                    rep.err("registry", f"{i} is withdrawn but still open — mark it [x]")
             missing = [i for i in ids if i not in reg]
-            extra = [i for i in reg if i not in ids]
+            extra = [i for i in reg if i not in ids and i not in gone]
             if missing:
                 rep.err("registry", f"not in TODO.md: {', '.join(missing)}")
             if extra:

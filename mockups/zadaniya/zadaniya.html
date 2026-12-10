@@ -3069,7 +3069,7 @@ function zmAt(o, d){
     if(e.debt!=null){ s.debt = e.debt; if(s.repaid && e.debt>0){ if(s.repaid.t!==e.t) s.activeSince = e.t; s.repaid = null; } } // новый кредит после погашения; в тот же день перерыва нет
     if(e.act) s.acts[e.act.year] = e;
     if(e.repaid){ s.repaid = e; s.cat = 'low'; s.catSince = e.t; s.strip = null; s.debt = 0; }
-    if(e.gone) s.gone = e; // смерть, ликвидация, перевод долга — запись субъекта у заёмщика
+    if(e.gone) s.gone = e; // смерть, ликвидация — запись субъекта у заёмщика
     if(e.repaidAct){ const a = e.repaidAct; if(a.side==='заёмщик') s.repaidActs[a.no] = {no:a.no, borrowerSigned:e.t, fkf:null}; else if(s.repaidActs[a.no]) s.repaidActs[a.no].fkf = e; }
     const fhsNeed = !!s.strip && anFhsNeed(s.ptype, s.cat, s.debt); // анализ нужен с дня, когда условие строки расписания сошлось
     s.fhsSince = fhsNeed ? s.fhsSince || e.t : null;
@@ -5160,7 +5160,7 @@ function noticeFactsOn(d){
     });
     if(!AP_FINAL.includes(s.status)) s.docs.forEach(x=>{ if(addDays(x.validTo, 1)===d && !s.renewed[x.name]) add('ap-doc-overdue', ob, Object.assign({sub:x.name, detail:x.name, parties:{специалист:spec()}, acc}, night)); });
   });
-  // заёмщик: смерть, ликвидация, реорганизация, перевод долга — ведущему куратору и кураторам его кредитов
+  // заёмщик: смерть, ликвидация, реорганизация — ведущему куратору и кураторам его кредитов
   const creditsOf = (name, inn)=>[...new Set(O.cr.concat(O.pl.filter(x=>x.type==='credit'), O.cl).filter(c=>(c.borrower===name || (inn && c.inn===inn)) && c.ev[0].t<=d).map(c=>c.id))];
   const creditCurators = (name, inn)=>creditsOf(name, inn).map(c=>curatorOn('куратор кредита', c, d));
   O.zm.forEach(o=>evOf(o).forEach(e=>{
