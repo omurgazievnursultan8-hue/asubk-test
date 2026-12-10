@@ -1,0 +1,10 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const {ctx,page}=await open('pr-zav-r');
+await page.goto(BASE+'tasks',{waitUntil:'networkidle'});await page.waitForTimeout(3000);
+await page.locator('vaadin-button',{hasText:'Поручить'}).first().click();await page.waitForTimeout(2500);
+await page.mouse.click(894,275);await page.waitForTimeout(3000);
+const cs=await cells(page);
+console.log(cs.length, cs.join(' | ').slice(0,2500));
+console.log(await page.evaluate(()=>document.body.innerText.includes('Приёмка')));
+await page.screenshot({path:'.auth/priemka/zadaniya-lookup.png'});
+await ctx.close();

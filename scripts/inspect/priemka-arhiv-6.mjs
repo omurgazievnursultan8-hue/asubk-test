@@ -1,0 +1,14 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const {ctx,page}=await open('pr-arhivarius');
+await page.goto(BASE+'archive-folders',{waitUntil:'networkidle'});await page.waitForTimeout(3500);
+const row=page.locator('vaadin-grid-cell-content',{hasText:'А-000003'}).first();
+await row.evaluate(el=>{const tr=el.assignedSlot.parentElement.parentElement;const first=tr.children[0].querySelector('slot').assignedNodes()[0];(first.querySelector('vaadin-checkbox')||first).click();});
+await page.waitForTimeout(800);
+await page.locator('vaadin-button',{hasText:'Выдать отмеченные'}).first().click();await page.waitForTimeout(2500);
+const c=page.getByRole('combobox',{name:'Кому'}).last();await c.click();await c.fill('САИДОВ');await page.waitForTimeout(2000);await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(1000);
+const d=page.locator('vaadin-date-picker input').last();await d.fill('11.12.2026');await page.keyboard.press('Enter');await page.waitForTimeout(800);
+await page.locator('vaadin-text-area textarea').last().fill('ПРИЁМКА-В для проверки просрочки');await page.screenshot({path:'.auth/priemka/arhiv/p6-dlg.png'});
+await page.locator('vaadin-button',{hasText:'Выдать (1)'}).last().click();await page.waitForTimeout(900);await page.screenshot({path:'.auth/priemka/arhiv/p6-after.png'});await page.waitForTimeout(2500);
+console.log('NOTIF',await page.evaluate(()=>[...document.querySelectorAll('vaadin-notification-card')].map(e=>e.innerText)));
+console.log((await cells(page)).join(' | ').slice(0,1500));
+await ctx.close();

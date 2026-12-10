@@ -1,0 +1,18 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const {ctx,page}=await open('pr-registrator');
+await page.goto(BASE+'incoming-documents/new',{waitUntil:'networkidle'});await page.waitForTimeout(2500);
+const tf=async(label,val)=>{const el=page.locator(`vaadin-text-field:has(label:text-is("${label}")), vaadin-text-field`).filter({hasText:''}).first();};
+const inputs=page.locator('vaadin-text-field input');
+console.log('inputs',await inputs.count());
+await inputs.nth(0).fill('ПРИЁМКА-В Организация 1');
+await inputs.nth(1).fill('ПВ-001');
+const dp=page.locator('vaadin-date-picker input');await dp.nth(0).fill('09.12.2026');await page.keyboard.press('Enter');await dp.nth(1).fill('25.12.2026');await page.keyboard.press('Enter');await page.waitForTimeout(500);
+await inputs.last().fill('ПРИЁМКА-В тема 1');
+await page.locator('input[type=file]').first().setInputFiles('/tmp/claude-1000/s/628124404386/scratchpad/scan.pdf');
+await page.waitForTimeout(1500);
+await page.screenshot({path:'.auth/priemka/dokumentooborot/in-filled.png'});await page.locator('vaadin-button',{hasText:'Добавить получателя'}).click();await page.waitForTimeout(1500);const cb=page.getByRole('combobox',{name:'Получатель'});await cb.fill('Руководитель отдела А');await page.waitForTimeout(2500);console.log('OPTS',await page.evaluate(()=>[...document.querySelectorAll('vaadin-combo-box-item')].map(e=>e.innerText)));
+await page.waitForTimeout(2500);
+console.log('DLG', await page.evaluate(()=>[...document.querySelectorAll('vaadin-dialog-overlay,vaadin-dialog')].map(d=>d.innerText).join('|')));
+console.log((await fields(page)).join('\n'));
+await page.screenshot({path:'.auth/priemka/dokumentooborot/in-recipient.png'});
+await ctx.close();

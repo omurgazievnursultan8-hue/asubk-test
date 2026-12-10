@@ -1,0 +1,11 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const {ctx,page}=await open('pr-ruk-a');
+await page.goto(BASE+'incoming-documents/01a25f31-9a9e-7415-b5fb-06233057018b',{waitUntil:'networkidle'});await page.waitForTimeout(3000);
+await page.locator('vaadin-button',{hasText:'Отправить на исполнение'}).first().click();await page.waitForTimeout(2000);
+const inp=page.locator('vaadin-dialog-overlay input, vaadin-dialog-overlay-content input, input[role=combobox]').last();
+await inp.click();await page.waitForTimeout(2500);
+console.log('OPTS',await page.evaluate(()=>[...document.querySelectorAll('vaadin-combo-box-item')].map(e=>e.innerText).filter(Boolean)));
+await inp.fill('Исполнитель');await page.waitForTimeout(2500);
+console.log('OPTS2',await page.evaluate(()=>[...document.querySelectorAll('vaadin-combo-box-item')].map(e=>e.innerText).filter(Boolean)));
+await page.screenshot({path:'.auth/priemka/dokumentooborot/send-dlg.png'});
+await ctx.close();
