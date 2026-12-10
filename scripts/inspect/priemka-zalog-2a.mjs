@@ -1,0 +1,13 @@
+import {open,go,dump,shot,pickerBtn,fill,lookupPick} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kurzalog');
+await go(page,'loan-collateral-agreements');
+await page.getByRole('button',{name:'Новый'}).first().click(); await page.waitForTimeout(3000);
+await fill(page,'Номер договора',process.env.NUM||'ПРИЁМКА-А2 ЗД-1');
+await fill(page,'Дата договора','10.12.2026');
+await pickerBtn(page,'Заёмщик (кредиты договора)',0);
+await lookupPick(page,'Альянс');
+console.log(JSON.stringify((await dump(page)).fields));
+await page.getByRole('button',{name:'Сохранить и закрыть'}).click(); await page.waitForTimeout(9000);
+const d=await dump(page); console.log(d.url,d.notif);
+await shot(page,'zalog','2a-saved');
+await ctx.close();

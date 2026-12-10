@@ -1,0 +1,10 @@
+import {open,go,dump,shot} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kurator');
+const txt=()=>page.evaluate(()=>(document.querySelector('main, vaadin-app-layout')?.innerText||'').replace(/\n+/g,' / '));
+await go(page,'loan-credits/38');
+await page.getByRole('tab',{name:/Платеж/}).first().click().catch(()=>page.getByText('Платеж',{exact:true}).first().click());
+await page.waitForTimeout(2500);
+const d=await dump(page); console.log('BTNS',d.btns.join(','),'\nFIELDS',JSON.stringify(d.fields));
+console.log((await txt()).slice(900,3200));
+await shot(page,'platezhi','1b-pay-tab');
+await ctx.close();

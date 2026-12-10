@@ -1,0 +1,12 @@
+import {open,go,pickerBtn,combo} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open('pr-kurzalog');
+await go(page,'loan-collateral-items');
+await page.getByRole('button',{name:'Новый предмет залога'}).first().click();
+await page.waitForTimeout(2500);
+await combo(page,'Вид залога','Недвиж');
+await combo(page,'Подвид залога','Квартира');
+await pickerBtn(page,'Залогодатель',0);
+console.log(await page.evaluate(()=>{const out=[];const h=[...document.querySelectorAll('*')].find(e=>e.children.length===0&&e.textContent.trim()==='Субъекты');let e=h;while(e){out.push(e.tagName+(e.getRootNode().host?'@'+e.getRootNode().host.tagName:''));e=e.parentElement||e.getRootNode().host;}return out.join(' < ');}));
+console.log(await page.evaluate(()=>[...document.querySelectorAll('input')].map(i=>i.placeholder+'|'+(i.closest('vaadin-dialog-overlay')?'ov':'no')+'|'+(i.offsetParent?'v':'h'))));
+console.log(await combo(page,'Вид недвижимости','',false));
+await ctx.close();

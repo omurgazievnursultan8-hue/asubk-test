@@ -1,0 +1,10 @@
+import {open,go,dump,shot} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open('pr-imush');
+const txt=()=>page.evaluate(()=>(document.querySelector('main, vaadin-app-layout')?.innerText||'').replace(/\n+/g,' / '));
+await go(page,'fund-assets?date=2026-12-10&section=offers');
+await page.getByRole('button',{name:'Зарегистрировать предложение'}).click(); await page.waitForTimeout(3000);
+const d=await dump(page); console.log(page.url(),'BTNS',d.btns.join(','),'\nFIELDS',JSON.stringify(d.fields));
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-select,vaadin-combo-box,vaadin-radio-group')].filter(e=>e.offsetParent).map(s=>(s.label||'?')+':'+(s.items||[]).map(i=>i.label||i).join('/')+[...s.querySelectorAll('vaadin-radio-button,vaadin-select-item')].map(i=>i.textContent.trim()).join('/'))));
+console.log((await txt()).slice(700,2800));
+await shot(page,'imushchestvo','1a-form');
+await ctx.close();

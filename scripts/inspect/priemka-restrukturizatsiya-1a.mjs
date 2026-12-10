@@ -1,0 +1,14 @@
+import {open,go,dump,shot,combo} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open('pr-kurator');
+const txt=()=>page.evaluate(()=>(document.querySelector('main, vaadin-app-layout')?.innerText||'').replace(/\n+/g,' / '));
+await go(page,'restructuring-applications');
+await page.getByRole('button',{name:'Создать',exact:true}).first().click(); await page.waitForTimeout(2500);
+console.log((await combo(page,'Заёмщик (ИНН)','Акынов')).slice(0,5));
+await page.locator('label[slot=label]').filter({hasText:'Изменение сроков погашения задолженности'}).click();
+await page.locator('label[slot=label]').filter({hasText:'просрочка 27 дн.'}).first().click();
+await shot(page,'restrukturizatsiya','1a-form');
+await page.getByRole('button',{name:'Создать заявку'}).click(); await page.waitForTimeout(5000);
+const d=await dump(page); console.log(d.url,d.notif,d.btns.join(','));
+await shot(page,'restrukturizatsiya','1a-created');
+console.log((await txt()).slice(400,2500));
+await ctx.close();

@@ -1,0 +1,12 @@
+import {open,go,dump,shot} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kurator');
+const txt=()=>page.evaluate(()=>(document.querySelector('main, vaadin-app-layout')?.innerText||'').replace(/\n+/g,' / '));
+await go(page,'collection');
+await page.locator('input').first().fill(process.env.Q||'АКЫНОВ'); await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
+await shot(page,'vzyskanie','1a-search');
+await page.getByText(/АКЫНОВ БЕКСУЛТАН/).first().click(); await page.waitForTimeout(3000);
+console.log(page.url());
+const d=await dump(page); console.log('BTNS',d.btns.join(','),'FIELDS',JSON.stringify(d.fields));
+console.log((await txt()).slice(560,3600));
+await shot(page,'vzyskanie','1a-open');
+await ctx.close();

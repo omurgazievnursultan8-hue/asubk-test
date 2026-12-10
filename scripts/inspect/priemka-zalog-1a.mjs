@@ -1,0 +1,25 @@
+import {open,go,dump,shot,pickerBtn,combo,fill,lookupPick} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kurzalog');
+await go(page,'loan-collateral-items');
+await page.getByRole('button',{name:'Новый предмет залога'}).first().click();
+await page.waitForTimeout(2500);
+await combo(page,'Вид залога','Недвиж');
+console.log(await combo(page,'Подвид залога','Квартира'));
+await fill(page,'Наименование',''+(process.env.NAME||'ПРИЁМКА-А2 Квартира')+'');
+await fill(page,'Правоустанавливающий документ','Договор купли-продажи А2-1');
+await fill(page,'Оценочная стоимость','20000000');
+await fill(page,'Номер отчёта об оценке','А2-ОЦ-1');
+await fill(page,'Кадастровый номер','01-А2-0001-0001');
+await fill(page,'Адрес','г. Бишкек, ул. Тестовая 1, кв. 1');
+await fill(page,'Общая площадь, м²','60');
+await fill(page,'Дата заключения договора','01.12.2026');
+await pickerBtn(page,'Залогодатель',0);
+await lookupPick(page,'Альянс');
+await pickerBtn(page,'Валюта оценки',0);
+await shot(page,'zalog','1a-cur');
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-dialog-overlay')].map(d=>d.innerText.replace(/\s+/g,' ').slice(0,300))));
+await lookupPick(page,'','KGS');
+await shot(page,'zalog','1a-filled');
+console.log(JSON.stringify((await dump(page)).fields.filter(f=>/Залогод|Валюта|Дата/.test(f))));
+if(process.env.SAVE){await page.getByText('Имущество не изъято и не ограничено в обороте').click();await page.getByRole('button',{name:'Создать',exact:true}).last().click(); await page.waitForTimeout(3000); await shot(page,'zalog','1a-saved'); console.log(JSON.stringify(await dump(page),null,1));}
+await ctx.close();
