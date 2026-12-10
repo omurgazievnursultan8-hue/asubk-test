@@ -1,7 +1,7 @@
 // №2 tab 2 (amount/term) in edit mode of program <id> as pr-kp-admin. node ... <id>
 import { open, BASE, cells, toolbar, notes } from './priemka-kp-lib.mjs';
 const id = process.argv[2] || '47';
-const { ctx, page, shot } = await open('pr-kp-admin');
+const { ctx, page, shot } = await open(process.env.LOGIN||'pr-kp-admin');
 await page.goto(BASE + 'loan-programs/' + id, { waitUntil: 'networkidle' }); await page.waitForTimeout(3500);
 await page.locator('vaadin-tab').nth(1).click(); await page.waitForTimeout(1500);
 await page.mouse.click(695, 278); await page.waitForTimeout(800); await page.mouse.click(392, 317); await page.waitForTimeout(1200);

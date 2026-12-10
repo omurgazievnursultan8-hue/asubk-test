@@ -1,7 +1,7 @@
 // autofill required (invalid) widgets tab by tab in edit mode. node ... <id> <tabIndex0>... ; saves at the end
 import { open, BASE, cells, toolbar, notes } from './priemka-kp-lib.mjs';
 const [id, ...tabs] = process.argv.slice(2);
-const { ctx, page, shot } = await open('pr-kp-admin');
+const { ctx, page, shot } = await open(process.env.LOGIN||'pr-kp-admin');
 page.setDefaultTimeout(8000);
 await page.goto(BASE + 'loan-programs/' + id, { waitUntil: 'networkidle' }); await page.waitForTimeout(3500);
 const inv = () => page.evaluate(() => [...document.querySelectorAll('vaadin-select,vaadin-combo-box,jmix-combo-box-picker,vaadin-multi-select-combo-box,vaadin-big-decimal-field,vaadin-integer-field,vaadin-text-field,vaadin-date-picker,jmix-value-picker')].filter(e => e.offsetParent && !e.closest('vaadin-grid') && e.invalid).map((e, i) => ({ k: e.localName, l: (e.label || e.getAttribute('aria-label') || '').slice(0, 50), id: e.id })));
