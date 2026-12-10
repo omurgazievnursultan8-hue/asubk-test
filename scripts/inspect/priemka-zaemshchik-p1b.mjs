@@ -1,0 +1,14 @@
+import {open,BASE,txt,btns,notes} from './priemka-a1-lib.mjs';
+const {ctx,page}=await open('admin');
+const inn=process.env.INN||'20101200099001';
+await page.goto(BASE+'individuals',{waitUntil:'networkidle'}).catch(()=>{}); await page.waitForTimeout(3000);
+await page.getByRole('button',{name:'Создать',exact:true}).first().click(); await page.waitForTimeout(2500);
+await page.mouse.click(558,389); await page.keyboard.type(inn);
+await page.mouse.click(1362,389); await page.waitForTimeout(4000);
+console.log('N1',JSON.stringify(await notes(page)));
+await page.screenshot({path:'.auth/priemka/zaemshchik/p1b-filled.png'});
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-text-field')].filter(e=>e.offsetParent).map(e=>(e.label||'?')+'='+e.value).join(' | ')));
+await page.mouse.click(212,762); await page.waitForTimeout(3500);
+console.log('N2',JSON.stringify(await notes(page)));
+await page.screenshot({path:'.auth/priemka/zaemshchik/p1b-after.png'});
+await ctx.close();
