@@ -1,0 +1,10 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-s0b-lib.mjs';
+const {ctx,page} = await open('admin');
+await page.goto(BASE+'employee-info',{waitUntil:'networkidle'}); await page.waitForTimeout(3000);
+const c = page.locator('vaadin-grid-cell-content').filter({hasText:'КАЛЫБЕКОВ'}).first();
+await c.click(); await page.waitForTimeout(1500);
+await page.screenshot({path:'.auth/priemka/step0/b/ei-click.png'});
+await c.click({button:'right'}); await page.waitForTimeout(1000);
+await page.screenshot({path:'.auth/priemka/step0/b/ei-right.png'});
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-context-menu-overlay, vaadin-context-menu-item')].map(e=>e.innerText)));
+await ctx.close();

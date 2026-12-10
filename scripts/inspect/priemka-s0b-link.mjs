@@ -1,0 +1,14 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-s0b-lib.mjs';
+const {ctx,page} = await open('admin');
+await page.goto(BASE+'employee-info',{waitUntil:'networkidle'}); await page.waitForTimeout(3000);
+console.log((await cells(page)).slice(0,40).join(' | '));
+await page.screenshot({path:'.auth/priemka/step0/b/link0.png'});
+const c = page.locator('vaadin-grid-cell-content').filter({hasText:'БЕКТУРГАНОВ'}).first();
+await c.click(); await page.waitForTimeout(1500);
+console.log('BTNS',await buttons(page));
+await c.dblclick(); await page.waitForTimeout(3000);
+console.log(page.url());
+console.log('F',await fields(page)); console.log('B',await buttons(page));
+console.log(await main(page));
+await page.screenshot({path:'.auth/priemka/step0/b/link1.png'});
+await ctx.close();
