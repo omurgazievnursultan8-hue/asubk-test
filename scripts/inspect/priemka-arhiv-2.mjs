@@ -1,0 +1,11 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const {ctx,page}=await open('pr-arhivarius');
+await page.goto(BASE+'archive-folders?section=borrowers',{waitUntil:'networkidle'});await page.waitForTimeout(3500);
+console.log(await page.evaluate(()=>{const g=document.querySelector('vaadin-grid');return JSON.stringify({sw:g.$.table.scrollWidth,cw:g.$.table.clientWidth,cols:[...g.querySelectorAll('vaadin-grid-column,vaadin-grid-sort-column')].map(c=>c.header||c.path||c.localName)})}));
+console.log(await page.evaluate(()=>{const e=[...document.querySelectorAll('vaadin-grid-cell-content *')].find(x=>x.textContent.includes('Ноокат')&&x.children.length==0);return e.localName+' '+e.outerHTML.slice(0,300)+' PARENT '+e.parentElement.outerHTML.slice(0,300)}));await page.getByText('Ноокат Тазалык').first().click({force:true});await page.waitForTimeout(3500);console.log(page.url());console.log(await page.evaluate(()=>document.body.innerText.slice(-700)));await page.screenshot({path:'.auth/priemka/arhiv/p2.png'});await ctx.close();process.exit(0);
+await row.hover();await page.waitForTimeout(800);
+await row.click({button:'right'});await page.waitForTimeout(1500);
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-context-menu-overlay, vaadin-menu-bar-overlay,vaadin-context-menu-item,[role=menuitem]')].map(e=>e.innerText)));
+await page.screenshot({path:'.auth/priemka/arhiv/p2.png'});
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-button,button,a')].map(e=>e.innerText.trim()||e.getAttribute('title')||e.getAttribute('aria-label')).filter(Boolean)));
+await ctx.close();

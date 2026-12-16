@@ -1,0 +1,12 @@
+import { open, BASE, cells, buttons, main } from './priemka-g-lib.mjs';
+const {ctx,page} = await open('pr-an-otdel');
+await page.goto(BASE+'loan-applications',{waitUntil:'networkidle'}); await page.waitForTimeout(3500);
+console.log('LIST',(await main(page)).slice(0,500));
+const c = await cells(page); console.log(c.slice(0,60).join(' | '));
+await page.locator('vaadin-grid-cell-content').nth(8).dblclick().catch(()=>{}); await page.waitForTimeout(4000);
+console.log('URL',page.url());
+const t = await main(page);
+console.log('HAS аналит',/аналит|анализ/i.test(t), t.slice(0,1800));
+console.log('TABS',await page.evaluate(()=>[...document.querySelectorAll('vaadin-tab')].map(t=>t.innerText.trim()).join(' | ')));
+await page.screenshot({path:'.auth/priemka/analiz/4-app.png'});
+await ctx.close();

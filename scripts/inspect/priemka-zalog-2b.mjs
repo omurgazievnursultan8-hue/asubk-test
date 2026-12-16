@@ -1,0 +1,13 @@
+import {open,go,dump,shot,pickerBtn,fill,lookupPick} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kurzalog');
+await go(page,'loan-collateral-agreements');
+await page.locator('input').first().fill('ПРИЁМКА-А2'); await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-grid-cell-content')].map(e=>e.innerText.replace(/\s+/g,' ').trim()).filter(Boolean).slice(0,40)));
+await page.locator('vaadin-grid-cell-content').filter({hasText:'Д-083'}).first().dblclick(); await page.waitForTimeout(3500);
+console.log(page.url());
+await page.getByRole('tab',{name:/Предметы залога/}).click().catch(async()=>{await page.getByText('Предметы залога 0').click();}); await page.waitForTimeout(1500);
+await shot(page,'zalog','2b-items-tab');
+await page.getByRole('button',{name:'Создать',exact:true}).first().click(); await page.waitForTimeout(3000);
+console.log(JSON.stringify(await dump(page),null,1));
+await shot(page,'zalog','2b-item-create');
+await ctx.close();

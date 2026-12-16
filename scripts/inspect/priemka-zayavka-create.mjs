@@ -1,0 +1,21 @@
+import {open,BASE,txt,btns,notes} from './priemka-a1-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kredit');
+const sh=(n)=>page.screenshot({path:`.auth/priemka/zayavka/create-${n}.png`});
+await page.goto(BASE+'loan-applications',{waitUntil:'networkidle'}).catch(()=>{}); await page.waitForTimeout(2500);
+await page.getByRole('button',{name:'Создать',exact:true}).first().click(); await page.waitForTimeout(2500);
+await page.mouse.click(1370,269); await page.waitForTimeout(2500);
+await page.mouse.click(910,312); await page.keyboard.type('Металл Торг'); await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
+await page.mouse.click(1000,484); await page.waitForTimeout(500);
+await page.mouse.click(525,847); await page.waitForTimeout(2000);
+await page.mouse.click(1370,567); await page.waitForTimeout(2500); await page.mouse.click(585,312); await page.keyboard.type('ПРИЁМКА-А1 программа'); await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
+await page.locator('vaadin-grid-cell-content').filter({hasText:'А1 программа'}).first().click(); await page.waitForTimeout(800);
+await page.locator('vaadin-button').filter({hasText:/^\s*Выбрать\s*$/}).last().click(); await page.waitForTimeout(2500);
+await page.mouse.click(1198,341); await page.keyboard.press('Control+A'); await page.keyboard.type('700123456');
+await page.mouse.click(590,611); await page.keyboard.type('1000000'); await page.keyboard.press('Tab'); await page.mouse.click(1066,611); await page.keyboard.type('36'); await page.keyboard.press('Tab'); await page.waitForTimeout(800);
+await page.mouse.click(960,860); await page.keyboard.type('ПРИЁМКА-А1 заявка №2 по программе 52 (диапазон)');
+await sh('6-filled');
+await page.mouse.click(510,964); await page.waitForTimeout(4000);
+console.log('notes',JSON.stringify(await notes(page)),page.url());
+await sh('7-created'); if(process.env.SAVE){await page.getByRole('button',{name:'Сохранить',exact:true}).first().click();await page.waitForTimeout(4000);console.log('SAVED',page.url(),JSON.stringify(await notes(page)));await sh('8-saved');}
+console.log((await txt(page)).slice(0,1500));
+await ctx.close();

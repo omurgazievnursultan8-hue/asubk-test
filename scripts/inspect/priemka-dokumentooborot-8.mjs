@@ -1,0 +1,11 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const [login]=process.argv.slice(2);
+const {ctx,page}=await open(login);
+await page.goto(BASE+'outgoing-documents',{waitUntil:'networkidle'});await page.waitForTimeout(3000);
+await page.locator('vaadin-button',{hasText:'Создать'}).first().click();await page.waitForTimeout(3500);
+console.log(page.url());
+console.log((await fields(page)).join('\n'));
+console.log((await buttons(page)).join(' ; '));
+console.log(await main(page));
+await page.screenshot({path:`.auth/priemka/dokumentooborot/out-new-${login}.png`});
+await ctx.close();

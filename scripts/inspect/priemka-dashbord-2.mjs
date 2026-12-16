@@ -1,0 +1,11 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-g-lib.mjs';
+const {ctx,page} = await open('pr-dash-adm');
+await page.goto(BASE+'dashboard-role-layouts',{waitUntil:'networkidle'}); await page.waitForTimeout(3000);
+const cb = page.locator('vaadin-combo-box').first();
+await cb.locator('input').click(); await page.waitForTimeout(2500);
+console.log('ROLES', (await page.locator('vaadin-combo-box-item').allInnerTexts()).map(s=>s.trim()).join(' ; '));
+await page.keyboard.press('Escape');
+const pb = page.locator('vaadin-combo-box').nth(1);
+await pb.locator('input').click(); await page.waitForTimeout(1500);
+console.log('PROFILES', (await page.locator('vaadin-combo-box-item').allInnerTexts()).map(s=>s.trim()).join(' ; '));
+await ctx.close();

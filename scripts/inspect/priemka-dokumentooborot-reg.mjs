@@ -1,0 +1,21 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+// usage: reg.mjs <sender> <num> <topic> <recipient search>
+const [sender,num,topic,rcp]=process.argv.slice(2);
+const {ctx,page}=await open('pr-registrator');
+await page.goto(BASE+'incoming-documents/new',{waitUntil:'networkidle'});await page.waitForTimeout(2500);
+const inputs=page.locator('vaadin-text-field input');
+await inputs.nth(0).fill(sender);
+await inputs.nth(1).fill(num);
+const dp=page.locator('vaadin-date-picker input');await dp.nth(0).fill('09.12.2026');await page.keyboard.press('Enter');await dp.nth(1).fill('25.12.2026');await page.keyboard.press('Enter');await page.waitForTimeout(500);
+await inputs.last().fill(topic);
+await page.locator('input[type=file]').first().setInputFiles('/tmp/claude-1000/s/628124404386/scratchpad/scan.pdf');
+await page.waitForTimeout(1500);
+await page.locator('vaadin-button',{hasText:'Добавить получателя'}).click();await page.waitForTimeout(1500);
+const cb=page.getByRole('combobox',{name:'Получатель'});await cb.fill(rcp);await page.waitForTimeout(2500);
+await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.waitForTimeout(800);
+await page.getByRole('button',{name:'OK',exact:true}).click();await page.waitForTimeout(1500);
+await page.locator('vaadin-button',{hasText:'Зарегистрировать'}).click();await page.waitForTimeout(4000);
+console.log(page.url());
+await page.goto(BASE+'incoming-documents',{waitUntil:'networkidle'});await page.waitForTimeout(3500);
+console.log((await cells(page)).join(' | ').slice(0,2500));
+await ctx.close();

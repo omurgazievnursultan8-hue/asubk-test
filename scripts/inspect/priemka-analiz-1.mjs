@@ -1,0 +1,13 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-g-lib.mjs';
+const login = process.argv[2]||'pr-an-kur';
+const name = process.argv[3]||'Альянс Гидро';
+const {ctx,page} = await open(login);
+await page.goto(BASE+'loan-applicants',{waitUntil:'networkidle'}); await page.waitForTimeout(3000);
+const cell = page.locator('vaadin-grid-cell-content').filter({hasText:name}).first();
+await cell.dblclick(); await page.waitForTimeout(4000);
+console.log('URL',page.url());
+console.log('TABS',await page.evaluate(()=>[...document.querySelectorAll('vaadin-tab')].map(t=>t.innerText.trim()).join(' | ')));
+console.log((await main(page)).slice(0,2500));
+console.log('BTN',(await buttons(page)).join(' ; '));
+await page.screenshot({path:`.auth/priemka/analiz/1-borrower-${login}.png`});
+await ctx.close();

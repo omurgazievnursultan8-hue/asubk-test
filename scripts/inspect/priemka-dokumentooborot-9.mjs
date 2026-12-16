@@ -1,0 +1,12 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const [login]=process.argv.slice(2);
+const {ctx,page}=await open(login);
+await page.goto(BASE+'outgoing-documents/new',{waitUntil:'networkidle'});await page.waitForTimeout(3000);
+await page.mouse.click(1819,240);
+await page.waitForTimeout(3000);
+console.log(page.url());
+console.log(await page.evaluate(()=>document.body.innerText.slice(0,1500).replace(/\n+/g,' / ')));
+console.log((await buttons(page)).join(' ; '));
+console.log((await cells(page)).join(' | ').slice(0,1500));
+await page.screenshot({path:`.auth/priemka/dokumentooborot/out-lookup-${login}.png`});
+await ctx.close();

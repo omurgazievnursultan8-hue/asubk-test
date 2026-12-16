@@ -1,0 +1,12 @@
+import {open,go,dump,shot,fill} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open('pr-kurator');
+const txt=()=>page.evaluate(()=>(document.querySelector('main, vaadin-app-layout')?.innerText||'').replace(/\n+/g,' / '));
+await go(page,'restructuring-applications/40');
+await page.getByText('Параметры',{exact:true}).first().click(); await page.waitForTimeout(2000);
+const pick=async(n)=>{ const sel=page.locator('vaadin-select').filter({hasText:'Без распоряжения'}).nth(0);
+  await sel.click(); await page.waitForTimeout(700); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500); };
+await pick(0);
+await shot(page,'restrukturizatsiya','3b-distr1');
+const d=await dump(page); console.log(JSON.stringify(d.fields));
+console.log((await txt()).slice(1900,3600));
+await ctx.close();

@@ -1,0 +1,20 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const [tab,row,empName,basis]=process.argv.slice(2);
+const {ctx,page}=await open('pr-zav-r');
+await page.goto(BASE+'tasks',{waitUntil:'networkidle'});await page.waitForTimeout(3000);
+await page.getByText(tab).first().click();await page.waitForTimeout(2500);
+await page.locator('vaadin-grid-cell-content',{hasText:row}).first().click();await page.waitForTimeout(3000);
+await page.locator('vaadin-button',{hasText:'Переназначить'}).last().click();await page.waitForTimeout(2500);
+await page.mouse.click(1171,475);await page.waitForTimeout(2500);
+const cell=page.locator('vaadin-grid-cell-content',{hasText:empName}).first();
+for(let i=0;i<120;i+=4){ if(await cell.isVisible().catch(()=>false))break; await page.evaluate(k=>{const g=document.querySelectorAll('vaadin-grid');g[g.length-1].scrollToIndex(k)},i);await page.waitForTimeout(300);}
+await cell.click();await page.waitForTimeout(500);
+await page.getByRole('button',{name:'Выбрать'}).click();await page.waitForTimeout(1500);
+await page.evaluate((t)=>{const f=[...document.querySelectorAll('vaadin-text-field,vaadin-text-area')].filter(e=>e.required).pop();f.value=t;f.dispatchEvent(new CustomEvent('change',{bubbles:true}));f.dispatchEvent(new CustomEvent('input',{bubbles:true}));},basis);
+await page.waitForTimeout(500);
+await page.screenshot({path:'.auth/priemka/zadaniya/reassign-pre.png'});
+await page.evaluate(()=>{const b=[...document.querySelectorAll('vaadin-button')].filter(e=>e.innerText.trim()==='OK').pop();b.click();});
+await page.waitForTimeout(3000);
+console.log('NOTIF',await page.evaluate(()=>[...document.querySelectorAll('vaadin-notification-card')].map(e=>e.innerText)));
+await page.screenshot({path:'.auth/priemka/zadaniya/reassign-after.png'});
+await ctx.close();

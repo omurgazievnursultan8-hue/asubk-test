@@ -1,0 +1,11 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-s0b-lib.mjs';
+const {ctx,page} = await open('admin');
+await page.goto(BASE+'users/new',{waitUntil:'networkidle'}); await page.waitForTimeout(2500);
+console.log('USERNEW F',await fields(page)); await page.screenshot({path:'.auth/priemka/step0/b/usernew.png',fullPage:true});
+await page.goto(BASE+'individuals',{waitUntil:'networkidle'}); await page.waitForTimeout(2500);
+console.log('IND',(await cells(page)).slice(0,30).join(' | '),await buttons(page));
+const c = page.locator('vaadin-grid-cell-content').filter({hasText:'БЕКТУРГАНОВ'}).first();
+await c.click(); await page.getByRole('button',{name:'Изменить'}).first().click(); await page.waitForTimeout(3000);
+console.log(page.url()); console.log('F',await fields(page)); console.log('TABS',await page.evaluate(()=>[...document.querySelectorAll('vaadin-tab')].map(t=>t.innerText.trim())));
+await page.screenshot({path:'.auth/priemka/step0/b/ind1.png',fullPage:true});
+await ctx.close();

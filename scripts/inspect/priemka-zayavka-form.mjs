@@ -1,0 +1,10 @@
+import {open,BASE,txt,btns} from './priemka-a1-lib.mjs';
+const {ctx,page}=await open('pr-kredit');
+await page.goto(BASE+'loan-applications',{waitUntil:'networkidle'}).catch(()=>{}); await page.waitForTimeout(2500);
+await page.getByRole('button',{name:'Создать',exact:true}).first().click(); await page.waitForTimeout(3000);
+console.log(page.url());
+console.log((await txt(page)).slice(0,2500)); console.log(JSON.stringify(await btns(page)));
+const f=await page.evaluate(()=>[...document.querySelectorAll('vaadin-combo-box,jmix-entity-combo-box,jmix-value-picker,vaadin-text-field,vaadin-number-field,vaadin-big-decimal-field,vaadin-integer-field,vaadin-date-picker,vaadin-text-area,vaadin-select,vaadin-checkbox')].filter(e=>e.offsetParent).map(e=>e.localName+':'+(e.label||'?')+'='+(e.value??'')));
+console.log(f.join('\n'));
+await page.screenshot({path:'.auth/priemka/zayavka/form.png'});
+await ctx.close();

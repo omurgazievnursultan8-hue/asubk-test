@@ -1,0 +1,12 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-g-lib.mjs';
+const login = process.argv[2]||'pr-otch-vse';
+const route = process.argv[3]||'fo-reports';
+const {ctx,page} = await open(login);
+await page.goto(BASE+route,{waitUntil:'networkidle'}); await page.waitForTimeout(3000);
+console.log('URL',page.url());
+console.log('MAIN',(await main(page)).slice(0,2500));
+console.log('BTN',(await buttons(page)).join(' ; '));
+console.log('FIELDS',(await fields(page)).join(' | '));
+const c = await cells(page); console.log('CELLS',c.length, c.slice(0,120).join(' | '));
+await page.screenshot({path:`.auth/priemka/otchetnost/1-${login}-${route.replace(/\W+/g,'_')}.png`});
+await ctx.close();

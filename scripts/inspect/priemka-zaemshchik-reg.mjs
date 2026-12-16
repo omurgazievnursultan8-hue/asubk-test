@@ -1,0 +1,12 @@
+import {open,BASE,txt,btns,notes} from './priemka-a1-lib.mjs';
+const {ctx,page}=await open('pr-kredit');
+await page.goto(BASE+'borrowers',{waitUntil:'networkidle'}).catch(()=>{}); await page.waitForTimeout(3500);
+const rows=async()=>(await txt(page)).replace(/.*Задолженность \/ Дефекты \/ Куратор \//,'').slice(0,1500);
+await page.mouse.click(420,253); await page.keyboard.type('1'); await page.keyboard.press('Tab');
+await page.mouse.click(692,253); await page.keyboard.type('90'); await page.keyboard.press('Tab'); await page.waitForTimeout(3000);
+console.log('FILTER 1-90:',await rows());
+await page.screenshot({path:'.auth/priemka/zaemshchik/reg-3.png'});
+await page.mouse.click(695,325); await page.waitForTimeout(1500);
+await page.screenshot({path:'.auth/priemka/zaemshchik/reg-4.png'});
+console.log('GEAR:',await page.evaluate(()=>[...document.querySelectorAll('vaadin-context-menu-overlay, vaadin-popover-overlay, vaadin-menu-bar-overlay')].map(o=>o.innerText).join('|')));
+await ctx.close();

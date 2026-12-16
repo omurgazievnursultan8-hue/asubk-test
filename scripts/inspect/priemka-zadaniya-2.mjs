@@ -1,0 +1,31 @@
+import { open, BASE, cells, buttons, fields, main } from './priemka-v-lib.mjs';
+const [what,execName,due]=process.argv.slice(2);
+const {ctx,page}=await open('pr-zav-r');
+await page.goto(BASE+'tasks',{waitUntil:'networkidle'});await page.waitForTimeout(2500);
+await page.locator('vaadin-button',{hasText:'Поручить'}).first().click();await page.waitForTimeout(2500);
+await page.locator('vaadin-text-area textarea').first().fill(what);
+await page.mouse.click(894,275);await page.waitForTimeout(2500);
+const cell=page.locator('vaadin-grid-cell-content',{hasText:execName}).first();
+for(let i=0;i<120;i+=4){ if(await cell.isVisible().catch(()=>false))break; await page.evaluate(k=>{const g=document.querySelectorAll('vaadin-grid');g[g.length-1].scrollToIndex(k)},i);await page.waitForTimeout(300);}
+console.log('rows', await page.evaluate(()=>{const g=document.querySelectorAll('vaadin-grid');return g[g.length-1].size}));
+console.log('exec row',await cell.count());
+await cell.click();await page.waitForTimeout(500);
+await page.getByRole('button',{name:'Выбрать'}).click();await page.waitForTimeout(1500);
+const dp=page.locator('vaadin-date-picker input').first();await dp.fill(due);await page.keyboard.press('Enter');await page.waitForTimeout(500);
+await page.screenshot({path:'.auth/priemka/zadaniya/t1-filled.png'});
+// Дела: Создать
+await page.locator('vaadin-button',{hasText:'Создать'}).last().click();await page.waitForTimeout(2500);
+await page.locator('vaadin-select').last().click();await page.waitForTimeout(800);
+const opts=await page.evaluate(()=>[...document.querySelectorAll('vaadin-select-item')].map(e=>e.innerText));console.log('KINDS',opts);
+await page.locator('vaadin-select-item',{hasText:/Кредит/}).first().click();await page.waitForTimeout(500);
+const tf=page.locator('vaadin-dialog-overlay vaadin-text-field input, input').filter({hasText:''});
+const inputs=await page.locator('vaadin-text-field input').all();console.log('inputs',inputs.length);
+await inputs[inputs.length-2].fill('ПРИЁМКА-В Кредит П');await inputs[inputs.length-1].fill('019fb2d2-9c3e-7844-a1d9-0d0bb4d86f67');
+await page.screenshot({path:'.auth/priemka/zadaniya/t1-case.png'});
+await page.getByRole('button',{name:'OK',exact:true}).last().click();await page.waitForTimeout(1500);
+await page.screenshot({path:'.auth/priemka/zadaniya/t1-case2.png'});
+await page.evaluate(()=>{const b=[...document.querySelectorAll('vaadin-button')].filter(e=>e.innerText.trim()==='OK').pop();b.scrollIntoView();b.click();});await page.waitForTimeout(3500);
+console.log('NOTIF',await page.evaluate(()=>[...document.querySelectorAll('vaadin-notification-card')].map(e=>e.innerText)));
+console.log((await cells(page)).join(' | ').slice(0,800));
+await page.screenshot({path:'.auth/priemka/zadaniya/t1-after.png'});
+await ctx.close();

@@ -1,0 +1,10 @@
+import {open,go,dump,shot} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open(process.env.LOGIN||'pr-kurzalog');
+await go(page,'loan-collateral-items');
+await page.locator('input').first().fill('01-А2-0001-0001'); await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
+await page.locator('vaadin-grid-cell-content').filter({hasText:'П-017'}).first().dblclick(); await page.waitForTimeout(3500);
+const d=await dump(page);
+console.log(d.url,JSON.stringify(d.fields,null,1),JSON.stringify(d.btns));
+console.log(await page.evaluate(()=>document.querySelector('main, vaadin-app-layout')?.innerText.replace(/\n+/g,' / ').slice(0,3000)));
+await shot(page,'zalog','1c-card');
+await ctx.close();

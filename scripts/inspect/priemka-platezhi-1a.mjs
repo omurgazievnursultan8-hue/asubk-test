@@ -1,0 +1,12 @@
+import {open,go,dump,shot} from './priemka-a2-lib.mjs';
+const {ctx,page}=await open('pr-kurator');
+const txt=()=>page.evaluate(()=>(document.querySelector('main, vaadin-app-layout')?.innerText||'').replace(/\n+/g,' / '));
+await go(page,'loansCredit');
+await page.locator('input').first().fill(process.env.Q||'555'); await page.keyboard.press('Enter'); await page.waitForTimeout(2500);
+console.log(await page.evaluate(()=>[...document.querySelectorAll('vaadin-grid-cell-content')].map(e=>e.innerText.replace(/\s+/g,' ').trim()).filter(Boolean).slice(0,24)));
+await page.locator('vaadin-grid-cell-content').filter({hasText:process.env.Q||'555'}).first().dblclick(); await page.waitForTimeout(4000);
+console.log(page.url());
+const d=await dump(page); console.log('BTNS',d.btns.join(','));
+console.log((await txt()).slice(380,2400));
+await shot(page,'platezhi','1a-card');
+await ctx.close();
