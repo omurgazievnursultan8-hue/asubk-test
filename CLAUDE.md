@@ -146,6 +146,11 @@ python3 scripts/build_perechen_plitok.py  # -> docs/perechen-plitok/Перече
 # (P15-R3, ПРМ-, ADR-…) in printed text. Decisions behind it: notes/2026-12-07-spisok-priemki.md.
 python3 scripts/build_priemka.py          # -> docs/priemka/Приёмка.xlsx
 
+# Rebuild the minimal acceptance list (25 modules, main path only, 156 items) from its one source
+# notes/2026-12-16-minimalnaya-priemka.md; marks and remarks are prefilled from the note's «Стенд» column.
+# Fails and writes nothing if a sheet's counts differ from the note's «Сводка» table or an internal code (МГР-1…) leaks.
+python3 scripts/build_priemka_min.py      # -> docs/priemka/Приёмка-минимум.xlsx
+
 # Validate dev task files against docs/tasks/FORMAT.md before handing them over.
 python3 scripts/check_tasks.py                       # all files that carry a JSON island
 python3 scripts/check_tasks.py docs/tasks/<file>.html
